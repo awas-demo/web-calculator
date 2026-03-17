@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Calculator - Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+        
+        .container {
+            display: flex;
+            gap: 2rem;
+            align-items: flex-start;
+        }
+        
+        .calculator {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            width: 320px;
+        }
+        
+        .display {
+            background: #2d3748;
+            color: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            text-align: right;
+            font-size: 2rem;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+        
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+        }
+        
+        button {
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 500;
+            height: 60px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .number {
+            background: #f7fafc;
+            color: #2d3748;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .operator {
+            background: #4299e1;
+            color: white;
+        }
+        
+        .function {
+            background: #ed8936;
+            color: white;
+        }
+        
+        .equals {
+            background: #48bb78;
+            color: white;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .zero {
+            grid-column: span 2;
+        }
+        
+        .history {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            width: 350px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .history h2 {
+            color: #2d3748;
+            margin-bottom: 1rem;
+        }
+        
+        .history-item {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .history-expression {
+            color: #4a5568;
+            margin-bottom: 0.25rem;
+        }
+        
+        .history-result {
+            font-weight: 600;
+            color: #2d3748;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="calculator">
+            <div class="display" id="display">0</div>
+            <div class="buttons">
+                <button class="function" onclick="clearDisplay()">C</button>
+                <button class="function" onclick="backspace()">⌫</button>
+                <button class="operator" onclick="inputOperator('/')">/</button>
+                <button class="operator" onclick="inputOperator('*')">×</button>
+                
+                <button class="number" onclick="inputNumber(7)">7</button>
+                <button class="number" onclick="inputNumber(8)">8</button>
+                <button class="number" onclick="inputNumber(9)">9</button>
+                <button class="operator" onclick="inputOperator('-')">-</button>
+                
+                <button class="number" onclick="inputNumber(4)">4</button>
+                <button class="number" onclick="inputNumber(5)">5</button>
+                <button class="number" onclick="inputNumber(6)">6</button>
+                <button class="operator" onclick="inputOperator('+')">+</button>
+                
+                <button class="number" onclick="inputNumber(1)">1</button>
+                <button class="number" onclick="inputNumber(2)">2</button>
+                <button class="number" onclick="inputNumber(3)">3</button>
+                <button class="equals" onclick="calculate()" rowspan="2">=</button>
+                
+                <button class="number zero" onclick="inputNumber(0)">0</button>
+                <button class="number" onclick="inputDecimal()">.</button>
+            </div>
+        </div>
+        
+        <div class="history">
+            <h2>History</h2>
+            <div id="history-list">
+                <!-- History items will be added here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let display = document.getElementById('display');
+        let currentValue = '0';
+        let previousValue = null;
+        let operator = null;
+        let waitingForOperand = false;
+
+        function updateDisplay() {
+            display.textContent = currentValue;
+        }
+
+        function inputNumber(num) {
+            if (waitingForOperand) {
+                currentValue = String(num);
+                waitingForOperand = false;
+            } else {
+                currentValue = currentValue === '0' ? String(num) : currentValue + num;
+            }
+            updateDisplay();
+        }
+
+        function inputDecimal() {
+            if (waitingForOperand) {
+                currentValue = '0.';
+                waitingForOperand = false;
+            } else if (currentValue.indexOf('.') === -1) {
+                currentValue += '.';
+            }
+            updateDisplay();
+        }
+
+        function inputOperator(nextOperator) {
+            const inputValue = parseFloat(currentValue);
+
+            if (previousValue === null) {
+                previousValue = inputValue;
+            } else if (operator) {
+                const currentResult = performCalculation(previousValue, inputValue, operator);
+                currentValue = String(currentResult);
+                previousValue = currentResult;
+                updateDisplay();
+            }
+
+            waitingForOperand = true;
+            operator = nextOperator;
+        }
+
+        function performCalculation(firstOperand, secondOperand, operator) {
+            switch (operator) {
+                case '+':
+                    return firstOperand + secondOperand;
+                case '-':
+                    return firstOperand - secondOperand;
+                case '*':
+                    return firstOperand * secondOperand;
+                case '/':
+                    return secondOperand !== 0 ? firstOperand / secondOperand : 0;
+                default:
+                    return secondOperand;
+            }
+        }
+
+        function calculate() {
+            const inputValue = parseFloat(currentValue);
+
+            if (previousValue !== null && operator) {
+                const result = performCalculation(previousValue, inputValue, operator);
+                const expression = `${previousValue} ${operator === '*' ? '×' : operator} ${inputValue}`;
+                
+                // Add to history
+                addToHistory(expression, result);
+                
+                // Send to server
+                saveCalculation(expression, result);
+
+                currentValue = String(result);
+                previousValue = null;
+                operator = null;
+                waitingForOperand = true;
+                updateDisplay();
+            }
+        }
+
+        function clearDisplay() {
+            currentValue = '0';
+            previousValue = null;
+            operator = null;
+            waitingForOperand = false;
+            updateDisplay();
+        }
+
+        function backspace() {
+            if (currentValue.length > 1) {
+                currentValue = currentValue.slice(0, -1);
+            } else {
+                currentValue = '0';
+            }
+            updateDisplay();
+        }
+
+        function addToHistory(expression, result) {
+            const historyList = document.getElementById('history-list');
+            const historyItem = document.createElement('div');
+            historyItem.className = 'history-item';
+            historyItem.innerHTML = `
+                <div class="history-expression">${expression}</div>
+                <div class="history-result">= ${result}</div>
+            `;
+            historyList.insertBefore(historyItem, historyList.firstChild);
+        }
+
+        async function saveCalculation(expression, result) {
+            try {
+                const response = await fetch('http://localhost:5000/api/calculations', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        expression,
+                        result,
+                        timestamp: new Date().toISOString()
+                    }),
+                });
+                const data = await response.json();
+                console.log('Calculation saved:', data);
+            } catch (error) {
+                console.error('Error saving calculation:', error);
+            }
+        }
+
+        // Keyboard support
+        document.addEventListener('keydown', function(e) {
+            const key = e.key;
+            
+            if (key >= '0' && key <= '9') {
+                e.preventDefault();
+                inputNumber(parseInt(key));
+            } else if (key === '.') {
+                e.preventDefault();
+                inputDecimal();
+            } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                e.preventDefault();
+                inputOperator(key);
+            } else if (key === 'Enter' || key === '=') {
+                e.preventDefault();
+                calculate();
+            } else if (key === 'Escape' || key === 'c' || key === 'C') {
+                e.preventDefault();
+                clearDisplay();
+            } else if (key === 'Backspace') {
+                e.preventDefault();
+                backspace();
+            }
+        });
+
+        // Load history on page load
+        async function loadHistory() {
+            try {
+                const response = await fetch('http://localhost:5000/api/calculations');
+                const data = await response.json();
+                if (data.success) {
+                    const historyList = document.getElementById('history-list');
+                    historyList.innerHTML = '';
+                    data.data.forEach(calc => {
+                        addToHistory(calc.expression, calc.result);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+
+        // Load history when page loads
+        window.addEventListener('load', loadHistory);
+    </script>
+</body>
+</html>
